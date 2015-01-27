@@ -1,0 +1,227 @@
+use gateway;
+CREATE TABLE `GATEWAY_CHANNEL` (
+  `ID` bigint(20) NOT NULL AUTO_INCREMENT,
+  `CHANNEL_NAME` varchar(100) DEFAULT NULL COMMENT '渠道名称',
+  `CHANNEL_CODE` varchar(10) DEFAULT NULL COMMENT '渠道编号',  
+  `ACCOUNT` varchar(100) DEFAULT NULL COMMENT '签约账号',
+  `ACCOUNT_KEY` varchar(100) DEFAULT NULL COMMENT '签约账号密钥',
+  `PAY_URL` varchar(1000) DEFAULT NULL COMMENT '支付的URL',
+  `RETURN_URL` varchar(1000) DEFAULT NULL COMMENT '第三方支付同步回调地址',
+  `NOTIFY_URL` varchar(1000) DEFAULT NULL COMMENT '第三方支付异步回调地址',
+  
+  `STATUS` char(1) DEFAULT NULL COMMENT '状态 0 停用 1 启用',
+  `CREATE_BY` bigint(20) DEFAULT NULL COMMENT '创建人ID',
+  `CREATE_DATE` datetime DEFAULT NULL COMMENT '创建时间',
+  `UPDATE_BY` bigint(20) DEFAULT NULL COMMENT '更新人ID',
+  `UPDATE_DATE` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COMMENT='渠道定义表';
+
+
+CREATE TABLE `GATEWAY_APP_ACCOUNT` (
+  `ID` bigint(20) NOT NULL AUTO_INCREMENT,
+  `ACCOUNT` varchar(20) NOT NULL COMMENT '应用系统账号',
+  `ACCOUNT_KEY` varchar(100) NOT NULL  COMMENT '应用系统密钥',
+  `NOTIFY_URL` varchar(1000) DEFAULT NULL COMMENT '应用系统异步回调地址',
+  `STATUS` char(2) DEFAULT NULL COMMENT '状态 0 停用 1 启用', 
+  `CREATE_BY` bigint(20) DEFAULT NULL COMMENT '创建人ID',
+  `CREATE_DATE` datetime DEFAULT NULL COMMENT '创建时间',
+  `UPDATE_BY` bigint(20) DEFAULT NULL COMMENT '更新人ID',
+  `UPDATE_DATE` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COMMENT='应用账户表';
+
+
+
+CREATE TABLE `GATEWAY_APP_CHANNEL` (
+  `ID` bigint(20) NOT NULL AUTO_INCREMENT,
+  `CHANNEL_ID` bigint(20) NOT NULL COMMENT '渠道ID',
+  `APP_ACCOUNT` varchar(20) NOT NULL COMMENT '应用系统账号',
+  `STATUS` char(1) DEFAULT NULL COMMENT '状态 0 停用 1正常',
+  `CREATE_BY` bigint(20) DEFAULT NULL COMMENT '创建人ID',
+  `CREATE_DATE` datetime DEFAULT NULL COMMENT '创建时间',
+  `UPDATE_BY` bigint(20) DEFAULT NULL COMMENT '更新人ID',
+  `UPDATE_DATE` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COMMENT='应用渠道开通表';
+
+
+CREATE TABLE `GATEWAY_APP_REQUEST` (
+  `ID` bigint(20) NOT NULL AUTO_INCREMENT,
+  `APP_ACCOUNT` varchar(20) NOT NULL,
+  `BIZ_CODE` varchar(100) DEFAULT NULL COMMENT '业务编号(如,订单号)',
+  `REQUEST_TOKEN` varchar(100) DEFAULT NULL  COMMENT '请求支付的凭证,支付网关颁发',
+  `BIZ_DESCRIPTION` varchar(2000) DEFAULT NULL COMMENT '业务描述,商品名称等',
+  `USER_NAME` varchar(200) DEFAULT NULL COMMENT '用户名',
+  `AMOUNT` decimal(30,2) NOT NULL COMMENT '金额',
+  `ECHO_CONTENT` varchar(1000) DEFAULT NULL  COMMENT '原样回传内容',
+  `SIGN` varchar(200) DEFAULT NULL COMMENT '数字签名',
+   `CREATE_DATE` datetime DEFAULT NULL COMMENT '创建时间',
+ 
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COMMENT='应用请求表';
+
+
+CREATE TABLE `GATEWAY_PAY_ORDER` (
+  `ID` bigint(20) NOT NULL AUTO_INCREMENT,
+   `APP_REQUEST_ID` varchar(100) NOT NULL  COMMENT '应用请求ID',
+  `ORDER_NO` varchar(100) NOT NULL  COMMENT '交易流水号(同一个request_id可能支付多次，而orderno唯一)',
+   `CHANNEL_ID` bigint(20) NOT NULL COMMENT '支付渠道',
+
+  `APP_ACCOUNT` varchar(20) NOT NULL,
+  `BIZ_CODE` varchar(100) DEFAULT NULL COMMENT '业务编号(如,订单号)',
+  `BIZ_DESCRIPTION` varchar(2000) DEFAULT NULL COMMENT '业务描述,商品名称等',
+  `USER_NAME` varchar(200) DEFAULT NULL COMMENT '用户名',
+  `AMOUNT` decimal(30,2) NOT NULL COMMENT '金额',
+  `ECHO_CONTENT` varchar(1000) DEFAULT NULL  COMMENT '原样回传内容(冗余request表)',
+
+  `PARTER_SERIAL_NUM` varchar(200) DEFAULT NULL COMMENT '第三方支付平台流水号',
+  `STATUS` varchar(2) DEFAULT '0' COMMENT '交易状态  0:待支付,1:支付成功待确认, 2:确认支付成功',
+  
+  `CREATE_DATE` datetime DEFAULT NULL COMMENT '创建时间',
+  `UPDATE_DATE` datetime DEFAULT NULL COMMENT '更新时间',
+  `PAYMENT_DATE` datetime DEFAULT NULL COMMENT '支付完成时间',
+
+   `USER_IP` varchar(50) DEFAULT NULL COMMENT '用户IP',
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COMMENT='网关支付订单表';
+
+
+
+CREATE TABLE `GATEWAY_APP_NOTIFY` (
+  `ID` bigint(20) NOT NULL AUTO_INCREMENT,
+ 
+  `GATEWAY_ORDER_NO` varchar(100) DEFAULT NULL  COMMENT '交易流水号',
+   `RETRY_COUNT` smallint DEFAULT 0 COMMENT '重试次数',
+  `LAST_RETRY_DATE` datetime DEFAULT NULL COMMENT '最后一次重试时间',
+   `STATUS` varchar(2) DEFAULT '0' COMMENT '回调状态  0:待回调,1:回调成功, 2:回调失败',
+   `GATEWAY_ORDER_STATUS` varchar(2) DEFAULT '0' COMMENT '网关支付状态 1:支付成功待确认, 2:确认支付成功',
+    `SIGN` varchar(200) DEFAULT NULL COMMENT '数字签名',
+   `CREATE_DATE` datetime DEFAULT NULL COMMENT '创建时间',
+   `UPDATE_DATE` datetime DEFAULT NULL COMMENT '更新时间',
+ 
+  PRIMARY KEY (`ID`),
+   UNIQUE KEY `idx_uniq_notify` (`GATEWAY_ORDER_NO`,`GATEWAY_ORDER_STATUS`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COMMENT='应用回调表(支付状态发生变化时回调应用系统)';
+
+
+CREATE TABLE `GATEWAY_ALIPAY_REQUEST` (
+  `ID` bigint(20) NOT NULL AUTO_INCREMENT,
+ 
+  `SERVICE` varchar(200) NOT NULL  COMMENT '接口名称',
+  `SIGN` varchar(100) DEFAULT NULL  COMMENT '签名',
+  `OUT_TRADE_NO` varchar(64) NOT NULL  COMMENT '唯一订单号',
+  `SUBJECT` varchar(256) NOT NULL  COMMENT '商品名称',
+   `PAYMENT_TYPE` varchar(4) DEFAULT '1'  COMMENT '支付类型,默认商品购买(1)',
+  `TOTAL_FEE` decimal(30,2)  NOT NULL  COMMENT '商品总价',
+   `BODY` varchar(1000) DEFAULT NULL  COMMENT '商品描述',
+   `SHOW_URL` varchar(1000) DEFAULT NULL  COMMENT '收银台页面上，商品展示的URL',
+   `EXTRA_COMMON_PARAM` varchar(100) DEFAULT NULL  COMMENT '公用回传参数',
+   `QR_PAY_MODE` varchar(1) DEFAULT NULL  COMMENT '扫码支付方式',
+ 
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COMMENT='支付宝请求记录表';
+
+
+CREATE TABLE `GATEWAY_ALIPAY_RESPONSE` (
+  `ID` bigint(20) NOT NULL AUTO_INCREMENT,
+ 
+  `IS_SUCCESS` varchar(1) DEFAULT NULL  COMMENT '成功标识',
+  `SIGN` varchar(100) DEFAULT NULL  COMMENT '签名',
+
+   `OUT_TRADE_NO` varchar(64) DEFAULT NULL  COMMENT '唯一订单号',
+   `SUBJECT` varchar(256) DEFAULT NULL  COMMENT '商品名称',
+   `PAYMENT_TYPE` varchar(4) DEFAULT '1'  COMMENT '支付类型,默认商品购买(1)',
+   `EXTERFACE` varchar(200) DEFAULT NULL  COMMENT '接口名称',
+   `TRADE_NO` varchar(64) NOT NULL  COMMENT '支付宝交易号',
+   `TRADE_STATUS` varchar(64) DEFAULT NULL  COMMENT '支付宝交易状态:trade_fininsh',
+   
+   `NOTIFY_ID` varchar(100) DEFAULT NULL  COMMENT '通知校验ID',
+   `NOTIFY_TIME` datetime DEFAULT NULL  COMMENT '通知时间（支付宝时间）',
+   `NOTIFY_TYPE` varchar(100) DEFAULT NULL  COMMENT '通知类型',
+  
+  `SELLER_EMAIL` varchar(100) DEFAULT NULL  COMMENT '卖家支付宝账号',
+  `BUYER_EMAIL` varchar(100) DEFAULT NULL  COMMENT '买家支付宝账号',
+   `SELLER_ID` varchar(30) DEFAULT NULL  COMMENT '卖家支付宝账号',
+  `BUYER_ID` varchar(30) DEFAULT NULL  COMMENT '买家支付宝账号',
+
+  `TOTAL_FEE` decimal(30,2)  NOT NULL  COMMENT '商品总价',
+  `BODY` varchar(1000) DEFAULT NULL  COMMENT '商品描述',
+  `EXTRA_COMMON_PARAM` varchar(100) DEFAULT NULL  COMMENT '支付宝回调记录表',
+ 
+    `GMT_CREATE` datetime DEFAULT NULL  COMMENT '交易创建时间（支付宝时间）',
+    `GMT_PAYMENT` datetime DEFAULT NULL  COMMENT '交易付款时间（支付宝时间）',
+    `GMT_CLOSE` datetime DEFAULT NULL  COMMENT '交易关闭时间（支付宝时间）',
+
+  `REFUND_STATUS` varchar(100) DEFAULT NULL  COMMENT '退款状态',
+  `GMT_REFUND` datetime DEFAULT NULL  COMMENT '交易退款时间（支付宝时间）',
+ 
+   `OUT_CHANNEL_AMOUNT` varchar(200) DEFAULT NULL  COMMENT '该笔交易通过使用各支付渠道所支付的金额，格式为：金额1|金额2|',
+   `BUSINESS_SCENE` varchar(100) DEFAULT NULL  COMMENT '是否扫描支付',
+    
+ 
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COMMENT='支付宝请求表';
+
+
+
+
+
+CREATE TABLE `GATEWAY_UNIONPAY_REQUEST` (
+  `ID` bigint(20) NOT NULL AUTO_INCREMENT,
+  `VERSION` varchar(10) NOT NULL  COMMENT '协议版本号',
+  `TRANS_TYPE` varchar(10) DEFAULT '01'  COMMENT '交易类型 01:消费',
+   `ORIGQ_ID` varchar(200) DEFAULT NULL  COMMENT '原始交易流水号',
+  `COMMODITY_URL` varchar(1000) DEFAULT NULL  COMMENT '商品URL',
+  `COMMODITY_NAME` varchar(1000) DEFAULT NULL  COMMENT '商品名称',
+ 
+  `ORDER_NUMBER` varchar(32) NOT NULL  COMMENT '网关交易流水号',
+  `ORDER_AMOUNT`  decimal(30,2)  DEFAULT NULL COMMENT '交易金额 单位：分',
+  `ORDER_CURRENCY` varchar(20) DEFAULT NULL  COMMENT '交易币种',
+  `ORDER_TIME` datetime DEFAULT NULL COMMENT '交易时间 yyyyMMddHHmmss',
+  `CUSTOMER_IP` varchar(100) DEFAULT NULL  COMMENT '用户IP',
+  `CUSTOMER_NAME` varchar(200) DEFAULT NULL  COMMENT '用户真实姓名',
+   `TRANS_TIMEOUT` bigint DEFAULT NULL  COMMENT '交易超时时间',
+   `SIGNATURE` varchar(200) DEFAULT NULL  COMMENT '签名',
+  `CREATE_DATE` datetime DEFAULT NULL COMMENT '创建时间',
+
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COMMENT='银联请求记录表';
+
+
+CREATE TABLE `GATEWAY_UNIONPAY_RESPONSE` (
+  `ID` bigint(20) NOT NULL AUTO_INCREMENT,
+
+   `VERSION` varchar(10) DEFAULT NULL  COMMENT '协议版本号',
+   `CHARSET` varchar(20) DEFAULT NULL  COMMENT '字符编码',
+   `SIGN_METHOD` varchar(20) NOT NULL  COMMENT '签名方法',
+   `SIGNATURE` varchar(200) NOT NULL  COMMENT '签名信息',
+   `TRANS_TYPE` varchar(10) DEFAULT NULL  COMMENT '交易类型',
+   `RESP_CODE` varchar(100) DEFAULT NULL  COMMENT '响应码',
+   `RESP_MSG` varchar(100) DEFAULT NULL  COMMENT '响应信息',
+
+   `MER_ABBR` varchar(100) DEFAULT NULL  COMMENT '商户名称',
+   `MER_ID` varchar(100) DEFAULT NULL  COMMENT '商户代码',
+   `ORDER_NUMBER` varchar(32) NOT NULL  COMMENT '商户订单号',
+
+   `TRACE_NUMBER` varchar(100) DEFAULT NULL  COMMENT '系统跟踪号',
+   `TRACE_TIME` varchar(50) DEFAULT NULL  COMMENT '系统跟踪时间',
+   `QID` varchar(100) DEFAULT NULL  COMMENT '交易流水号',
+
+   `ORDER_AMOUNT` decimal(30,2)  NOT NULL  COMMENT '交易金额',
+   `ORDER_CURRENCY` varchar(10) NOT NULL  COMMENT '交易币种',
+   `RESP_TIME` datetime DEFAULT NULL  COMMENT '交易完成时间',
+   `SETTLE_AMOUNT` decimal(30,2) DEFAULT NULL  COMMENT '清算金额',
+   `SETTLE_CURRENCY` varchar(10) DEFAULT NULL  COMMENT '清算币种',
+   `SETTLE_DATE` varchar(100) DEFAULT NULL  COMMENT '清算日期',
+   `EXCHANGE_RATE` varchar(100) DEFAULT NULL  COMMENT '清算汇率',
+   `EXCHANGE_DATE` varchar(100) DEFAULT NULL  COMMENT '兑换日期',
+   `CUP_RESERVED` varchar(1000) DEFAULT NULL  COMMENT '系统保留域',
+
+   `CREATE_DATE` datetime DEFAULT NULL COMMENT '创建时间',
+
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COMMENT='银联响应记录表';
+
+
+        
